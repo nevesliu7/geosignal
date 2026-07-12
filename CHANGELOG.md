@@ -13,7 +13,7 @@
 - Bounded provider connectivity tests
 - Rate limits, Origin checks, trusted-header SSO mode, and workspace context
 - DNS-pinned streaming website audits
-- Standalone non-root app image and production-only worker image
+- Standalone non-root app image and dependency-bundled worker image
 - CI, SBOM/provenance build flags, OpenAPI definition, and Docker smoke test
 
 ### Changed
@@ -25,4 +25,3 @@
 ## 0.3.0 - 2026-07-12
 
 - Initial enterprise self-hosted release candidate.
-

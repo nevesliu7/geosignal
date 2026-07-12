@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build && node scripts/prepare-standalone.mjs",
+    "build": "next build && node scripts/prepare-standalone.mjs && npm run build:worker",
+    "build:worker": "esbuild worker.ts --bundle --platform=node --format=cjs --target=node22 --external:pg-native --outfile=dist/worker.cjs",
     "start": "node .next/standalone/server.js",
     "worker": "tsx worker.ts",
     "db:migrate": "node scripts/migrate.mjs",
@@ -20,16 +21,17 @@
     "next": "16.2.10",
     "pg": "8.22.0",
     "react": "19.2.7",
-    "react-dom": "19.2.7",
-    "tsx": "4.23.0"
+    "react-dom": "19.2.7"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
     "@types/pg": "8.20.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "esbuild": "0.28.1",
     "eslint": "^9.0.0",
     "eslint-config-next": "16.2.10",
+    "tsx": "4.23.0",
     "typescript": "^5.8.0"
   },
   "overrides": {
