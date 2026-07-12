@@ -61,7 +61,7 @@ services:
     expose:
       - "3000"
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
       interval: 10s
       timeout: 5s
       retries: 20
@@ -76,7 +76,7 @@ services:
       DATABASE_URL: postgresql://signalgeo:${POSTGRES_PASSWORD}@postgres:5432/signalgeo
       REDIS_URL: redis://redis:6379
       NODE_ENV: production
-    command: ["node", "--import", "tsx", "worker.ts"]
+    command: ["node", "worker.cjs"]
     depends_on:
       app:
         condition: service_healthy
