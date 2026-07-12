@@ -1,0 +1,97 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: signalgeo
+      POSTGRES_USER: signalgeo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - signalgeo_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U signalgeo -d signalgeo"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - signalgeo_redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    build:
+      context: .
+      target: app-runtime
+    env_file: ${SIGNALGEO_ENV_FILE:-.env}
+    environment:
+      DATABASE_URL: postgresql://signalgeo:${POSTGRES_PASSWORD}@postgres:5432/signalgeo
+      REDIS_URL: redis://redis:6379
+      NODE_ENV: production
+    command: ["node", "scripts/migrate.mjs"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  app:
+    build:
+      context: .
+      target: app-runtime
+    restart: unless-stopped
+    env_file: ${SIGNALGEO_ENV_FILE:-.env}
+    environment:
+      DATABASE_URL: postgresql://signalgeo:${POSTGRES_PASSWORD}@postgres:5432/signalgeo
+      REDIS_URL: redis://redis:6379
+      NODE_ENV: production
+      HOSTNAME: 0.0.0.0
+      PORT: 3000
+    command: ["node", "server.js"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    expose:
+      - "3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  worker:
+    build:
+      context: .
+      target: worker-runtime
+    restart: unless-stopped
+    env_file: ${SIGNALGEO_ENV_FILE:-.env}
+    environment:
+      DATABASE_URL: postgresql://signalgeo:${POSTGRES_PASSWORD}@postgres:5432/signalgeo
+      REDIS_URL: redis://redis:6379
+      NODE_ENV: production
+    command: ["node", "--import", "tsx", "worker.ts"]
+    depends_on:
+      app:
+        condition: service_healthy
+
+  gateway:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    ports:
+      - "${SIGNALGEO_PORT:-8080}:80"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      app:
+        condition: service_healthy
+
+volumes:
+  signalgeo_postgres:
+  signalgeo_redis:

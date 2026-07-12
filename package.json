@@ -1,0 +1,38 @@
+{
+  "name": "geosignal",
+  "version": "0.4.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build && node scripts/prepare-standalone.mjs",
+    "start": "node .next/standalone/server.js",
+    "worker": "tsx worker.ts",
+    "db:migrate": "node scripts/migrate.mjs",
+    "lint": "eslint .",
+    "test": "tsx --test lib/*.test.ts",
+    "test:docker": "node scripts/docker-smoke.mjs",
+    "verify:english": "node scripts/verify-english.mjs"
+  },
+  "dependencies": {
+    "bullmq": "5.80.2",
+    "ioredis": "5.11.1",
+    "lucide-react": "^1.24.0",
+    "next": "16.2.10",
+    "pg": "8.22.0",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "tsx": "4.23.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/pg": "8.20.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "eslint": "^9.0.0",
+    "eslint-config-next": "16.2.10",
+    "typescript": "^5.8.0"
+  },
+  "overrides": {
+    "postcss": "8.5.17"
+  }
+}

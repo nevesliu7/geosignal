@@ -1,0 +1,31 @@
+name: SignalGEO CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run lint
+      - run: npm run verify:english
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run build
+      - name: Build images with SBOM and provenance
+        run: |
+          docker buildx build --target app-runtime --tag signalgeo-app:ci --sbom=true --provenance=mode=max --load .
+          docker buildx build --target worker-runtime --tag signalgeo-worker:ci --sbom=true --provenance=mode=max --load .
+      - name: Run container integration smoke test
+        run: npm run test:docker
+

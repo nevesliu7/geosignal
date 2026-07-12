@@ -1,0 +1,114 @@
+openapi: 3.1.0
+info:
+  title: SignalGEO Enterprise API
+  version: 0.4.0
+  description: APIs for projects, cross-model GEO runs, schedules, provider validation, and website audits.
+servers:
+  - url: https://signalgeo.example.com
+security:
+  - bearerAuth: []
+paths:
+  /api/health:
+    get:
+      security: []
+      summary: Read sanitized runtime readiness
+      responses:
+        "200": { description: Runtime state }
+        "503": { description: Required enterprise services are unavailable }
+  /api/projects:
+    get:
+      summary: List workspace projects
+      responses: { "200": { description: Project list } }
+    post:
+      summary: Create or update a monitoring project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Project" }
+      responses: { "201": { description: Project created }, "400": { $ref: "#/components/responses/BadRequest" } }
+  /api/projects/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      summary: Read a project
+      responses: { "200": { description: Project }, "404": { $ref: "#/components/responses/NotFound" } }
+    patch:
+      summary: Update a project
+      responses: { "200": { description: Updated project } }
+    delete:
+      summary: Delete a project and dependent records
+      responses: { "204": { description: Deleted } }
+  /api/runs:
+    get:
+      summary: List workspace runs
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+        - { name: projectId, in: query, schema: { type: string } }
+      responses: { "200": { description: Run history } }
+    post:
+      summary: Start a demo or live visibility run
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Project" }
+      responses:
+        "200": { description: Inline or demo run completed }
+        "202": { description: Live run queued }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "429": { description: Rate limit exceeded }
+  /api/runs/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      summary: Poll a run
+      responses: { "200": { description: Run state }, "404": { $ref: "#/components/responses/NotFound" } }
+    patch:
+      summary: Update a recommendation status
+      responses: { "200": { description: Updated report } }
+  /api/schedules:
+    get:
+      summary: List recurring scans
+      responses: { "200": { description: Schedule list } }
+    post:
+      summary: Create or replace a project schedule
+      responses: { "201": { description: Schedule created } }
+    delete:
+      summary: Delete a schedule
+      parameters:
+        - { name: id, in: query, required: true, schema: { type: string } }
+      responses: { "204": { description: Deleted } }
+  /api/providers/test:
+    post:
+      summary: Run a bounded billable provider connectivity test
+      responses: { "200": { description: Provider verified }, "502": { description: Provider test failed } }
+  /api/site-audit:
+    post:
+      summary: Audit a public website for GEO readiness
+      responses: { "200": { description: Audit result }, "422": { description: Website cannot be safely audited } }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
+  responses:
+    BadRequest: { description: Invalid request }
+    NotFound: { description: Resource not found }
+  schemas:
+    Project:
+      type: object
+      required: [brand, website, category, market, audience, keywords, models, mode]
+      properties:
+        id: { type: string }
+        brand: { type: string, maxLength: 120 }
+        aliases: { type: array, items: { type: string, maxLength: 120 } }
+        website: { type: string, maxLength: 500 }
+        category: { type: string, maxLength: 240 }
+        market: { type: string, maxLength: 160 }
+        audience: { type: string, maxLength: 300 }
+        keywords: { type: array, minItems: 1, maxItems: 8, items: { type: string, maxLength: 200 } }
+        models:
+          type: array
+          minItems: 1
+          items: { enum: [openai, anthropic, perplexity, gemini, deepseek, qwen, doubao, glm, kimi] }
+        trackedCompetitors: { type: array, items: { type: string, maxLength: 120 } }
+        mode: { enum: [demo, live] }
