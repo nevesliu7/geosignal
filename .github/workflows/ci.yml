@@ -22,10 +22,33 @@ jobs:
       - run: npm run verify:english
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run build
-      - name: Build images with SBOM and provenance
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+      - name: Build app OCI image with SBOM and provenance
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: app-runtime
+          tags: signalgeo-app:ci
+          sbom: true
+          provenance: mode=max
+          outputs: type=oci,dest=${{ runner.temp }}/signalgeo-app.oci.tar
+          cache-from: type=gha,scope=signalgeo-app
+          cache-to: type=gha,mode=max,scope=signalgeo-app
+      - name: Build worker OCI image with SBOM and provenance
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: worker-runtime
+          tags: signalgeo-worker:ci
+          sbom: true
+          provenance: mode=max
+          outputs: type=oci,dest=${{ runner.temp }}/signalgeo-worker.oci.tar
+          cache-from: type=gha,scope=signalgeo-worker
+          cache-to: type=gha,mode=max,scope=signalgeo-worker
+      - name: Verify OCI build outputs
         run: |
-          docker buildx build --target app-runtime --tag signalgeo-app:ci --sbom=true --provenance=mode=max --load .
-          docker buildx build --target worker-runtime --tag signalgeo-worker:ci --sbom=true --provenance=mode=max --load .
+          test -s "${{ runner.temp }}/signalgeo-app.oci.tar"
+          test -s "${{ runner.temp }}/signalgeo-worker.oci.tar"
       - name: Run container integration smoke test
         run: npm run test:docker
-
