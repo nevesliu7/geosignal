@@ -6,7 +6,7 @@ Current release: **0.4.0**.
 
 ## What an enterprise receives
 
-- English-only web application, source code, API responses, sample data, and documentation
+- Web application, source code, API responses, sample data, and documentation
 - Website GEO audit with no model API cost
 - Blinded prompt testing that excludes the target brand from model inputs
 - Native-search support for OpenAI, Anthropic, Perplexity, and Gemini
